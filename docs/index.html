@@ -303,6 +303,7 @@ async function cerrarSesion() {
   window.scrollTo(0, 0);
   USUARIO = await pedirAcceso();
   aplicarUsuario();
+  cargarFav();
   volverInicio();
 }
 document.getElementById('salir').onclick = cerrarSesion;
@@ -410,9 +411,21 @@ const categoria = g => GRUPOS[g].cn.replace(/ (MIXTO|FEMENINO|MASCULINO)$/, m =>
 const cap = s => s.charAt(0) + s.slice(1).toLowerCase();
 
 // ---------- favoritos ----------
+// «Mis equipos» se guarda solo en este móvil u ordenador, y aparte para cada usuario
+const claveFav = () => 'smp.voley.fav.' + USUARIO;
 let favoritos = [];
-try { favoritos = JSON.parse(localStorage.getItem('smp.voley.fav') || '[]'); } catch {}
-const guardarFav = () => { try { localStorage.setItem('smp.voley.fav', JSON.stringify(favoritos)); } catch {} };
+function cargarFav() {
+  favoritos = [];
+  try {
+    let g = localStorage.getItem(claveFav());
+    const viejo = localStorage.getItem('smp.voley.fav');
+    if (g === null && viejo !== null) { g = viejo; localStorage.setItem(claveFav(), viejo); localStorage.removeItem('smp.voley.fav'); }
+    favoritos = JSON.parse(g || '[]');
+  } catch {}
+  if (typeof ES_NUESTRO === 'function') favoritos = favoritos.filter(f => ES_NUESTRO(nomEq(f.id)));
+}
+cargarFav();
+const guardarFav = () => { try { localStorage.setItem(claveFav(), JSON.stringify(favoritos)); } catch {} };
 const esFav = (id, g) => favoritos.some(f => f.id === id && f.g === g);
 favoritos = favoritos.filter(f => ES_NUESTRO(nomEq(f.id)));
 function alternarFav(id, g) {
